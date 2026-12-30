@@ -1074,7 +1074,7 @@ public sealed class InspectorTests : IDisposable
         var entrada = lista.Single(e => string.Equals(Str(Get(e, "ruta")), rutaInspector, StringComparison.OrdinalIgnoreCase));
         Assert.Equal("inspector", Str(Get(entrada, "nombre")));
         Assert.Equal("inspector", Str(Get(entrada, "ensamblado")));
-        Assert.Equal("1.0.0", Str(Get(entrada, "version")));
+        Assert.Equal("1.1.0", Str(Get(entrada, "version")));
         Assert.False(Bool(Get(entrada, "enInterprete")));
         Assert.Equal(0, Num(Get(entrada, "registradas")));
         Assert.Equal(14, Num(Get(entrada, "total")));
