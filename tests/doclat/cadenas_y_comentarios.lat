@@ -1,0 +1,21 @@
+## Ejemplo de cadenas y comentarios que no son doc-comments.
+
+texto = "Línea uno
+## @param falso {texto} Dentro de una cadena multilínea
+## @retorna {texto} No debe ser doc-comment"
+
+/* comentario de bloque
+## @param bloqueado {numero} Dentro de un comentario de bloque no es doc-comment
+*/
+
+## Documentación válida de la variable.
+valor = 1 # ## al final de una línea de código no es doc-comment
+
+### Encabezado que se ignora por tener tres almohadillas.
+## Esta línea queda huérfana por la línea en blanco siguiente
+
+funcion calcular(x, y = 2)
+    ## @param y {numero} Sigue siendo doc-comment si precede a código dentro
+    z = x + y
+    ret z
+fin

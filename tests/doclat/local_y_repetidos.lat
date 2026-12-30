@@ -1,0 +1,26 @@
+## @modulo Variables locales y nombres repetidos
+
+## Variable local de primer nivel: debe aparecer en símbolos.
+## @tipo {numero}
+local contador = 0
+
+## Primera función con un nombre que luego se repite.
+## @param a {numero} Primer operando
+## @retorna {numero} Resultado
+funcion duplicada(a)
+    ret a
+fin
+
+## Segunda función con el mismo nombre.
+## @param a {numero} Primer operando
+## @param b {numero} Segundo operando
+## @retorna {numero} Suma de ambos
+funcion duplicada(a, b)
+    ret a + b
+fin
+
+## Función que declara una variable local.
+funcion usarLocal()
+    local interno = 42
+    ret interno
+fin

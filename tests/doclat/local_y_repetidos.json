@@ -1,0 +1,86 @@
+{
+  "esquema": 1,
+  "tipo": "lat",
+  "nombre": "local_y_repetidos",
+  "resumen": "Variables locales y nombres repetidos",
+  "simbolos": [
+    {
+      "nombre": "contador",
+      "clase": "variable",
+      "contenedor": null,
+      "firma": "contador",
+      "descripcion": "Variable local de primer nivel: debe aparecer en símbolos.",
+      "parametros": [],
+      "retorno": null,
+      "ejemplos": [],
+      "obsoleto": null,
+      "privado": false,
+      "linea": 5
+    },
+    {
+      "nombre": "duplicada",
+      "clase": "funcion",
+      "contenedor": null,
+      "firma": "duplicada(a)",
+      "descripcion": "Primera función con un nombre que luego se repite.",
+      "parametros": [
+        {
+          "nombre": "a",
+          "porDefecto": null,
+          "tipo": "numero",
+          "descripcion": "Primer operando"
+        }
+      ],
+      "retorno": {
+        "tipo": "numero",
+        "descripcion": "Resultado"
+      },
+      "ejemplos": [],
+      "obsoleto": null,
+      "privado": false,
+      "linea": 10
+    },
+    {
+      "nombre": "duplicada",
+      "clase": "funcion",
+      "contenedor": null,
+      "firma": "duplicada(a, b)",
+      "descripcion": "Segunda función con el mismo nombre.",
+      "parametros": [
+        {
+          "nombre": "a",
+          "porDefecto": null,
+          "tipo": "numero",
+          "descripcion": "Primer operando"
+        },
+        {
+          "nombre": "b",
+          "porDefecto": null,
+          "tipo": "numero",
+          "descripcion": "Segundo operando"
+        }
+      ],
+      "retorno": {
+        "tipo": "numero",
+        "descripcion": "Suma de ambos"
+      },
+      "ejemplos": [],
+      "obsoleto": null,
+      "privado": false,
+      "linea": 18
+    },
+    {
+      "nombre": "usarLocal",
+      "clase": "funcion",
+      "contenedor": null,
+      "firma": "usarLocal()",
+      "descripcion": "Función que declara una variable local.",
+      "parametros": [],
+      "retorno": null,
+      "ejemplos": [],
+      "obsoleto": null,
+      "privado": false,
+      "linea": 23
+    }
+  ]
+}

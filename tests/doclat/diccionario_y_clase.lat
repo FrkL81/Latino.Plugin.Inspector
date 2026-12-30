@@ -1,0 +1,58 @@
+## @modulo Diccionarios y clases
+
+## Diccionario de operaciones matemáticas.
+## @tipo {diccionario}
+matematicas = {
+    ## Suma dos números.
+    ## @param a {numero} Primer sumando
+    ## @param b {numero} Segundo sumando
+    ## @retorna {numero} La suma
+    "sumar": fun(a, b)
+        ret a + b
+    fin,
+    ## Valor de la constante pi.
+    ## @tipo {decimal}
+    "pi": 3.1416,
+    ## Nombre del diccionario.
+    "nombre": "matemáticas"
+}
+
+## Persona con nombre y edad.
+## @param nombre {texto} Nombre completo
+## @param edad {numero} Edad en años
+clase Persona
+    ## Nombre de la persona.
+    mi.nombre = ""
+    ## Edad de la persona.
+    mi.edad = 0
+
+    ## Constructor de la clase.
+    ## @param nombre {texto} Nombre completo
+    ## @param edad {numero} Edad en años
+    constructor(nombre, edad)
+        mi.nombre = nombre
+        mi.edad = edad
+    fin
+
+    ## Devuelve un saludo.
+    ## @retorna {texto} Saludo personalizado
+    funcion saludar()
+        ret "Hola " + mi.nombre
+    fin
+fin
+
+## Clase derivada que hereda de Persona.
+clase Empleado es Persona
+    ## Puesto que ocupa.
+    mi.puesto = ""
+
+    ## Constructor del empleado.
+    ## @param nombre {texto} Nombre completo
+    ## @param edad {numero} Edad en años
+    ## @param puesto {texto} Puesto de trabajo
+    constructor(nombre, edad, puesto)
+        mi.nombre = nombre
+        mi.edad = edad
+        mi.puesto = puesto
+    fin
+fin

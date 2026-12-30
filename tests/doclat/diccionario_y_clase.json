@@ -1,0 +1,215 @@
+{
+  "esquema": 1,
+  "tipo": "lat",
+  "nombre": "diccionario_y_clase",
+  "resumen": "Diccionarios y clases",
+  "simbolos": [
+    {
+      "nombre": "matematicas",
+      "clase": "variable",
+      "contenedor": null,
+      "firma": "matematicas",
+      "descripcion": "Diccionario de operaciones matemáticas.",
+      "parametros": [],
+      "retorno": null,
+      "ejemplos": [],
+      "obsoleto": null,
+      "privado": false,
+      "linea": 5
+    },
+    {
+      "nombre": "sumar",
+      "clase": "metodo",
+      "contenedor": "matematicas",
+      "firma": "sumar(a, b)",
+      "descripcion": "Suma dos números.",
+      "parametros": [
+        {
+          "nombre": "a",
+          "porDefecto": null,
+          "tipo": "numero",
+          "descripcion": "Primer sumando"
+        },
+        {
+          "nombre": "b",
+          "porDefecto": null,
+          "tipo": "numero",
+          "descripcion": "Segundo sumando"
+        }
+      ],
+      "retorno": {
+        "tipo": "numero",
+        "descripcion": "La suma"
+      },
+      "ejemplos": [],
+      "obsoleto": null,
+      "privado": false,
+      "linea": 10
+    },
+    {
+      "nombre": "pi",
+      "clase": "miembro",
+      "contenedor": "matematicas",
+      "firma": "pi",
+      "descripcion": "Valor de la constante pi.",
+      "parametros": [],
+      "retorno": null,
+      "ejemplos": [],
+      "obsoleto": null,
+      "privado": false,
+      "linea": 15
+    },
+    {
+      "nombre": "nombre",
+      "clase": "miembro",
+      "contenedor": "matematicas",
+      "firma": "nombre",
+      "descripcion": "Nombre del diccionario.",
+      "parametros": [],
+      "retorno": null,
+      "ejemplos": [],
+      "obsoleto": null,
+      "privado": false,
+      "linea": 17
+    },
+    {
+      "nombre": "Persona",
+      "clase": "clase",
+      "contenedor": null,
+      "firma": "Persona(nombre, edad)",
+      "descripcion": "Persona con nombre y edad.",
+      "parametros": [
+        {
+          "nombre": "nombre",
+          "porDefecto": null,
+          "tipo": "texto",
+          "descripcion": "Nombre completo"
+        },
+        {
+          "nombre": "edad",
+          "porDefecto": null,
+          "tipo": "numero",
+          "descripcion": "Edad en años"
+        }
+      ],
+      "retorno": null,
+      "ejemplos": [],
+      "obsoleto": null,
+      "privado": false,
+      "linea": 23
+    },
+    {
+      "nombre": "nombre",
+      "clase": "miembro",
+      "contenedor": "Persona",
+      "firma": "nombre",
+      "descripcion": "Nombre de la persona.",
+      "parametros": [],
+      "retorno": null,
+      "ejemplos": [],
+      "obsoleto": null,
+      "privado": false,
+      "linea": 25
+    },
+    {
+      "nombre": "edad",
+      "clase": "miembro",
+      "contenedor": "Persona",
+      "firma": "edad",
+      "descripcion": "Edad de la persona.",
+      "parametros": [],
+      "retorno": null,
+      "ejemplos": [],
+      "obsoleto": null,
+      "privado": false,
+      "linea": 27
+    },
+    {
+      "nombre": "saludar",
+      "clase": "metodo",
+      "contenedor": "Persona",
+      "firma": "saludar()",
+      "descripcion": "Devuelve un saludo.",
+      "parametros": [],
+      "retorno": {
+        "tipo": "texto",
+        "descripcion": "Saludo personalizado"
+      },
+      "ejemplos": [],
+      "obsoleto": null,
+      "privado": false,
+      "linea": 39
+    },
+    {
+      "nombre": "Empleado",
+      "clase": "clase",
+      "contenedor": null,
+      "firma": "Empleado(nombre, edad, puesto)",
+      "descripcion": "Clase derivada que hereda de Persona.",
+      "parametros": [
+        {
+          "nombre": "nombre",
+          "porDefecto": null,
+          "tipo": "texto",
+          "descripcion": "Nombre completo"
+        },
+        {
+          "nombre": "edad",
+          "porDefecto": null,
+          "tipo": "numero",
+          "descripcion": "Edad en años"
+        },
+        {
+          "nombre": "puesto",
+          "porDefecto": null,
+          "tipo": "texto",
+          "descripcion": "Puesto de trabajo"
+        }
+      ],
+      "retorno": null,
+      "ejemplos": [],
+      "obsoleto": null,
+      "privado": false,
+      "linea": 45
+    },
+    {
+      "nombre": "puesto",
+      "clase": "miembro",
+      "contenedor": "Empleado",
+      "firma": "puesto",
+      "descripcion": "Puesto que ocupa.",
+      "parametros": [],
+      "retorno": null,
+      "ejemplos": [],
+      "obsoleto": null,
+      "privado": false,
+      "linea": 47
+    },
+    {
+      "nombre": "nombre",
+      "clase": "miembro",
+      "contenedor": "Empleado",
+      "firma": "nombre",
+      "descripcion": null,
+      "parametros": [],
+      "retorno": null,
+      "ejemplos": [],
+      "obsoleto": null,
+      "privado": false,
+      "linea": 54
+    },
+    {
+      "nombre": "edad",
+      "clase": "miembro",
+      "contenedor": "Empleado",
+      "firma": "edad",
+      "descripcion": null,
+      "parametros": [],
+      "retorno": null,
+      "ejemplos": [],
+      "obsoleto": null,
+      "privado": false,
+      "linea": 55
+    }
+  ]
+}

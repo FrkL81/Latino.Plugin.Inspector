@@ -1,0 +1,23 @@
+## @modulo Módulo de cálculos fiscales
+
+## Calcula el impuesto sobre un monto base.
+## @param monto {decimal} Importe antes de impuestos
+## @param tasa {decimal} Tasa porcentual a aplicar (0.07 = 7%)
+## @retorna {decimal} Monto con impuesto incluido
+## @ejemplo
+## impuesto = calcularImpuesto(100, 0.07)
+## @obsoleto usar calcularIVA
+## @privado
+funcion calcularImpuesto(monto, tasa = 0.07)
+    ret monto * tasa
+fin
+
+## Formatea un monto en euros.
+## @param valor {decimal} Cantidad a formatear
+## @param moneda {texto} Símbolo de la divisa
+## @retorna {texto} Texto con el monto formateado
+## @ejemplo
+## etiqueta = formatearMonto(12.5, "€")
+fun formatearMonto(valor, moneda = "€")
+    ret moneda + valor
+fin

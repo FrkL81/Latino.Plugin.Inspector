@@ -1,0 +1,60 @@
+{
+  "esquema": 1,
+  "tipo": "lat",
+  "nombre": "cadenas_y_comentarios",
+  "resumen": null,
+  "simbolos": [
+    {
+      "nombre": "texto",
+      "clase": "variable",
+      "contenedor": null,
+      "firma": "texto",
+      "descripcion": null,
+      "parametros": [],
+      "retorno": null,
+      "ejemplos": [],
+      "obsoleto": null,
+      "privado": false,
+      "linea": 3
+    },
+    {
+      "nombre": "valor",
+      "clase": "variable",
+      "contenedor": null,
+      "firma": "valor",
+      "descripcion": "Documentación válida de la variable.",
+      "parametros": [],
+      "retorno": null,
+      "ejemplos": [],
+      "obsoleto": null,
+      "privado": false,
+      "linea": 12
+    },
+    {
+      "nombre": "calcular",
+      "clase": "funcion",
+      "contenedor": null,
+      "firma": "calcular(x, y = 2)",
+      "descripcion": null,
+      "parametros": [
+        {
+          "nombre": "x",
+          "porDefecto": null,
+          "tipo": null,
+          "descripcion": null
+        },
+        {
+          "nombre": "y",
+          "porDefecto": "2",
+          "tipo": "numero",
+          "descripcion": null
+        }
+      ],
+      "retorno": null,
+      "ejemplos": [],
+      "obsoleto": null,
+      "privado": false,
+      "linea": 17
+    }
+  ]
+}

@@ -1,0 +1,2 @@
+# El corpus compartido doclat se conserva byte a byte (incluye CRLF y BOM originales)
+tests/doclat/** -text

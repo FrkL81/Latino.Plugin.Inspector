@@ -1,0 +1,62 @@
+{
+  "esquema": 1,
+  "tipo": "lat",
+  "nombre": "unicode_crlf_bom",
+  "resumen": "Módulo con tildes, eñes y cedillas",
+  "simbolos": [
+    {
+      "nombre": "canción",
+      "clase": "funcion",
+      "contenedor": null,
+      "firma": "canción(ñandú, año = 2024)",
+      "descripcion": "Canción que saluda con cortesía.",
+      "parametros": [
+        {
+          "nombre": "ñandú",
+          "porDefecto": null,
+          "tipo": "texto",
+          "descripcion": "Nombre de la canción"
+        },
+        {
+          "nombre": "año",
+          "porDefecto": "2024",
+          "tipo": "numero",
+          "descripcion": "Año de publicación"
+        }
+      ],
+      "retorno": {
+        "tipo": "texto",
+        "descripcion": "Saludo con la canción"
+      },
+      "ejemplos": [
+        "saludo = canción(ñandú, 2024)"
+      ],
+      "obsoleto": null,
+      "privado": false,
+      "linea": 9
+    },
+    {
+      "nombre": "traducir",
+      "clase": "funcion",
+      "contenedor": null,
+      "firma": "traducir(texto)",
+      "descripcion": "Traduce una frase al español.",
+      "parametros": [
+        {
+          "nombre": "texto",
+          "porDefecto": null,
+          "tipo": "texto",
+          "descripcion": "Frase en otro idioma"
+        }
+      ],
+      "retorno": {
+        "tipo": "texto",
+        "descripcion": "Frase traducida"
+      },
+      "ejemplos": [],
+      "obsoleto": "usar traducirTexto",
+      "privado": false,
+      "linea": 17
+    }
+  ]
+}

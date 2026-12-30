@@ -1,0 +1,19 @@
+﻿## @modulo Módulo con tildes, eñes y cedillas
+
+## Canción que saluda con cortesía.
+## @param ñandú {texto} Nombre de la canción
+## @param año {numero} Año de publicación
+## @retorna {texto} Saludo con la canción
+## @ejemplo
+## saludo = canción(ñandú, 2024)
+funcion canción(ñandú, año = 2024)
+    ret ç("¡Hola |ñandú| del año |año|!")
+fin
+
+## Traduce una frase al español.
+## @param texto {texto} Frase en otro idioma
+## @retorna {texto} Frase traducida
+## @obsoleto usar traducirTexto
+funcion traducir(texto)
+    ret ç("|texto| (en español)")
+fin

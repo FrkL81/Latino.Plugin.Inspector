@@ -1,0 +1,70 @@
+{
+  "esquema": 1,
+  "tipo": "lat",
+  "nombre": "basico_funcion",
+  "resumen": "Módulo de cálculos fiscales",
+  "simbolos": [
+    {
+      "nombre": "calcularImpuesto",
+      "clase": "funcion",
+      "contenedor": null,
+      "firma": "calcularImpuesto(monto, tasa = 0.07)",
+      "descripcion": "Calcula el impuesto sobre un monto base.",
+      "parametros": [
+        {
+          "nombre": "monto",
+          "porDefecto": null,
+          "tipo": "decimal",
+          "descripcion": "Importe antes de impuestos"
+        },
+        {
+          "nombre": "tasa",
+          "porDefecto": "0.07",
+          "tipo": "decimal",
+          "descripcion": "Tasa porcentual a aplicar (0.07 = 7%)"
+        }
+      ],
+      "retorno": {
+        "tipo": "decimal",
+        "descripcion": "Monto con impuesto incluido"
+      },
+      "ejemplos": [
+        "impuesto = calcularImpuesto(100, 0.07)"
+      ],
+      "obsoleto": "usar calcularIVA",
+      "privado": true,
+      "linea": 11
+    },
+    {
+      "nombre": "formatearMonto",
+      "clase": "funcion",
+      "contenedor": null,
+      "firma": "formatearMonto(valor, moneda = \"€\")",
+      "descripcion": "Formatea un monto en euros.",
+      "parametros": [
+        {
+          "nombre": "valor",
+          "porDefecto": null,
+          "tipo": "decimal",
+          "descripcion": "Cantidad a formatear"
+        },
+        {
+          "nombre": "moneda",
+          "porDefecto": "\"€\"",
+          "tipo": "texto",
+          "descripcion": "Símbolo de la divisa"
+        }
+      ],
+      "retorno": {
+        "tipo": "texto",
+        "descripcion": "Texto con el monto formateado"
+      },
+      "ejemplos": [
+        "etiqueta = formatearMonto(12.5, \"€\")"
+      ],
+      "obsoleto": null,
+      "privado": false,
+      "linea": 21
+    }
+  ]
+}
