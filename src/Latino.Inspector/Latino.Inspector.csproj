@@ -1,0 +1,65 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>inspector</AssemblyName>
+    <RootNamespace>Latino.Inspector</RootNamespace>
+    <Version>1.0.0</Version>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <Deterministic>true</Deterministic>
+    <PackageId>Latino.Plugin.Inspector</PackageId>
+    <Authors>Franklin A. Lara P.</Authors>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/FrkL81/Latino.Plugin.Inspector</RepositoryUrl>
+    <PackageTags>latino-plugin;inspector;reflection;metadata</PackageTags>
+    <LatinoCorePath Condition="'$(LatinoCorePath)' == ''">$(MSBuildThisFileDirectory)../../runtime/lib/Latino.Core.dll</LatinoCorePath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="Latino.Core">
+      <HintPath>$(LatinoCorePath)</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <!-- Recurso estático: el archivo lo genera el target GenerateBclAssemblyList antes de compilar -->
+    <EmbeddedResource Include="$(IntermediateOutputPath)bcl_assemblies.txt" LogicalName="Latino.Inspector.bcl_assemblies.txt" />
+  </ItemGroup>
+
+  <!--
+    Genera la lista de ensamblados del targeting pack Microsoft.NETCore.App
+    (sin duplicados y ordenada ordinalmente) y la incrusta como recurso.
+    Se ejecuta antes de PrepareResources para que CreateManifestResourceNames
+    incluya el EmbeddedResource dinámico en el ensamblado.
+  -->
+  <UsingTask TaskName="InspectorOrdenarOrdinal" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Items ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+      <Sorted ParameterType="Microsoft.Build.Framework.ITaskItem[]" Output="true" />
+    </ParameterGroup>
+    <Task>
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        Sorted = Items
+            .Select(i => i.ItemSpec)
+            .Distinct(StringComparer.Ordinal)
+            .OrderBy(s => s, StringComparer.Ordinal)
+            .Select(s => (Microsoft.Build.Framework.ITaskItem)new Microsoft.Build.Utilities.TaskItem(s))
+            .ToArray();
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <Target Name="GenerateBclAssemblyList" BeforeTargets="AssignTargetPaths;PrepareResourceNames;CoreCompile" DependsOnTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <_BclReference Include="@(ReferencePath)" Condition="'%(ReferencePath.NuGetPackageId)' == 'Microsoft.NETCore.App.Ref'" />
+      <_BclName Include="@(_BclReference->'%(Filename)')" />
+    </ItemGroup>
+    <InspectorOrdenarOrdinal Items="@(_BclName)">
+      <Output TaskParameter="Sorted" ItemName="_BclSorted" />
+    </InspectorOrdenarOrdinal>
+    <MakeDir Directories="$(IntermediateOutputPath)" />
+    <WriteLinesToFile File="$(IntermediateOutputPath)bcl_assemblies.txt" Lines="@(_BclSorted)" Overwrite="true" Encoding="UTF-8" />
+  </Target>
+
+</Project>
