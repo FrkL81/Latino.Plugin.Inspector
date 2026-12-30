@@ -1,5 +1,4 @@
 <p align="center">
-  <!-- PLACEHOLDER_BANNER: reemplazar por assets/banner-inspector.webp (2172x724 / 3:1 recomendado) cuando Frank entregue la imagen definitiva -->
   <img src="assets/banner-inspector.webp" alt="Latino.Plugin.Inspector — Inspección estática y auditoría de plugins para Latino.NET" width="100%">
 </p>
 
@@ -65,7 +64,7 @@ escribir(ficha["funciones"])       # 31
 # 2. Funciones que incluir("latinodb") registraría, ordenadas ordinalmente
 funciones = inspector.funciones("latinodb")
 escribir(lista.longitud(funciones))
-escribir(funciones[0]["nombre"])   # "colecciones"
+escribir(funciones[0]["nombre"])   # "latinodb.colecciones"
 escribir(funciones[0]["ayuda"])
 
 # 3. ¿Es compatible con el Latino.Core en ejecución?
@@ -204,7 +203,7 @@ Todas las funciones llevan `[LatinoExtension("inspector.<nombre>", ...)]` con ay
 
 | Función | Argumentos | Devuelve | Descripción |
 |---|---|---|---|
-| `inspector.compatible` | `ref` | `diccionario` | `{ compatible, coreRequerido, coreActual, motivos }`. `compatible` es `cierto` si el archivo es administrado, exporta funciones de plugin, referencia `Latino.Core` y la versión requerida es compatible con la actual (mismo major y minor ≤ actual, o mismo minor con patch ≤ actual). `coreRequerido` es `nulo` si el ensamblado no referencia `Latino.Core`; `motivos` lista las razones cuando es incompatible. |
+| `inspector.compatible` | `ref` | `diccionario` | `{ compatible, coreRequerido, coreActual, motivos }`. `compatible` es `cierto` si el archivo es administrado, exporta funciones de plugin, referencia `Latino.Core` y la versión requerida es compatible con la actual (mismo major y (minor requerido < actual, o mismo minor con patch requerido ≤ actual)). `coreRequerido` es `nulo` si el ensamblado no referencia `Latino.Core`; `motivos` lista las razones cuando es incompatible. |
 | `inspector.capacidades` | `ref` | `diccionario` | Análisis heurístico de metadatos: `{ red, procesos, archivos, entorno, cargaDinamica, nativo, esHeuristica, nota }`; cada categoría es `{ detectado, indicios }` con la lista de indicios encontrados. `esHeuristica` siempre es `cierto` y `nota` recuerda que no es un sandbox. |
 | `inspector.comparar` | `refAnterior, refNueva` | `diccionario` | Compara dos versiones: `{ versionAnterior, versionNueva, agregadas, eliminadas, modificadas, rompe }`. `agregadas`/`eliminadas` son listas de funciones (`{ nombre, modulo, argumentos, ayuda, retorno }`); `modificadas` es lista de `{ nombre, camposModificados, antes, despues }` con `camposModificados` en `["argumentos", "retorno", "ayuda"]`; `rompe` es `cierto` si `eliminadas` no está vacía. `versionAnterior`/`versionNueva` pueden ser `nulo`. |
 | `inspector.documentar` | `ref, [formato]` | `cadena` | Genera la referencia de API del plugin en `"markdown"` (por defecto) o `"json"` (UTF-8 sin BOM). Cualquier otro formato lanza `RuntimeError`. En binarios nativos devuelve un documento que indica que no es un ensamblado administrado; en ensamblados sin funciones indica que no exporta funciones de plugin. |
