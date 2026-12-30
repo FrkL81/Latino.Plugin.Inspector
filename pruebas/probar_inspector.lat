@@ -1,4 +1,4 @@
-﻿# Suite E2E real de Latino.Inspector (inspector.dll v1.0.0) con probar.dll v1.0.0
+﻿# Suite E2E real de Latino.Inspector (inspector.dll v1.1.0) con probar.dll v1.0.0
 # Ejecutar con: .\runtime\latino.exe pruebas\probar_inspector.lat  (desde la raíz del repo)
 # Requisito: inspector.dll copiado temporalmente en esta carpeta (pruebas\), SIN Latino.Core.dll,
 # para comprobar que inspector resuelve sus dependencias desde el runtime y no del plugin.
@@ -87,7 +87,7 @@ probar.suite("inspector", funcion()
     probar.caso("examinar_inspector_y_ruta_directa", funcion()
         ficha = inspector.examinar("inspector")
         probar.igual(ficha["nombre"], "inspector")
-        probar.igual(ficha["version"], "1.0.0")
+        probar.igual(ficha["version"], "1.1.0")
         probar.igual(ficha["esPlugin"], cierto)
         probar.igual(ficha["funciones"], 14)
         probar.afirmar(cadena.termina_con(ficha["ruta"], "inspector.dll"), "la ruta debe terminar en inspector.dll")
@@ -96,7 +96,7 @@ probar.suite("inspector", funcion()
 
     probar.caso("version_esPlugin_y_huella", funcion()
         probar.igual(inspector.version("probar"), "1.0.0")
-        probar.igual(inspector.version("inspector"), "1.0.0")
+        probar.igual(inspector.version("inspector"), "1.1.0")
         probar.igual(inspector.esPlugin("probar"), cierto)
         probar.igual(inspector.esPlugin("inspector"), cierto)
         huellaProbar = inspector.huella("probar")
@@ -217,6 +217,30 @@ probar.suite("inspector", funcion()
         probar.afirmar(cadena.contiene(md, "`probar.ejecutar`"), "debe listar probar.ejecutar")
 
         probar.error(funcion() inspector.documentar("probar", "html") fin, "Formato no soportado")
+
+        latdocDll = inspector.documentar("probar", "latdoc")
+        probar.tipo(latdocDll, "cadena")
+        probar.afirmar(cadena.inicia_con(latdocDll, "{"), "el latdoc .dll debe iniciar con { (sin BOM)")
+        archivo.escribir("tmp_latdoc_probar.json", latdocDll)
+        leidoLat = archivo.leerJson("tmp_latdoc_probar.json")
+        archivo.borrar("tmp_latdoc_probar.json")
+        probar.igual(leidoLat["esquema"], 1)
+        probar.igual(leidoLat["tipo"], "dll")
+        probar.igual(leidoLat["nombre"], "probar")
+        probar.nulo(leidoLat["resumen"])
+        probar.igual(lista.longitud(leidoLat["simbolos"]), dic.longitud(probar))
+        primeroLat = leidoLat["simbolos"][0]
+        probar.igual(primeroLat["nombre"], "probar.afirmar")
+        probar.igual(primeroLat["clase"], "metodo")
+        probar.igual(primeroLat["contenedor"], "probar")
+        probar.igual(primeroLat["firma"], "probar.afirmar(condicion, [mensaje])")
+        probar.nulo(primeroLat["linea"])
+        probar.igual(lista.longitud(primeroLat["parametros"]), 2)
+        probar.igual(primeroLat["parametros"][1]["nombre"], "mensaje")
+        probar.nulo(primeroLat["parametros"][1]["porDefecto"])
+        probar.igual(primeroLat["retorno"]["tipo"], "nulo")
+        probar.igual(primeroLat["privado"], falso)
+        probar.igual(lista.longitud(primeroLat["ejemplos"]), 0)
     fin)
 
     # ------------------------------------------------------------------
@@ -228,7 +252,7 @@ probar.suite("inspector", funcion()
         insp = buscarPorNombre(cargados, "inspector")
         probar.noNulo(insp)
         probar.igual(insp["ensamblado"], "inspector")
-        probar.igual(insp["version"], "1.0.0")
+        probar.igual(insp["version"], "1.1.0")
         probar.igual(insp["enInterprete"], cierto)
         probar.igual(insp["registradas"], 14)
         probar.igual(insp["total"], 14)
@@ -310,7 +334,7 @@ probar.suite("inspector", funcion()
         probar.nulo(copia["error"])
         probar.igual(copia["administrado"], cierto)
         probar.igual(copia["esPlugin"], cierto)
-        probar.igual(copia["version"], "1.0.0")
+        probar.igual(copia["version"], "1.1.0")
         probar.igual(copia["funciones"], 14)
 
         archivo.duplicar("inspector.dll", "tmp_buscar/sub/otra.dll")
@@ -360,6 +384,105 @@ probar.suite("inspector", funcion()
         probar.error(funcion() inspector.esPlugin("tmp_roto.dll") fin, "no es un binario PE válido")
         archivo.borrar("tmp_roto.dll")
         probar.negar(archivo.existe("tmp_roto.dll"), "tmp_roto.dll debe haberse eliminado")
+    fin)
+
+    # ------------------------------------------------------------------
+    # soporte .lat (doc-comments ##) y formato latdoc
+    # ------------------------------------------------------------------
+    probar.caso("lat_funciones_documentar_y_latdoc", funcion()
+        lat = "## @modulo Módulo de prueba E2E\n" ..
+              "\n" ..
+              "## Suma dos números.\n" ..
+              "## @param a {numero} Primer sumando\n" ..
+              "## @param b {numero} Segundo sumando\n" ..
+              "## @retorna {numero} Resultado\n" ..
+              "## @ejemplo\n" ..
+              "## total = sumar(1, 2)\n" ..
+              "## @obsoleto usar sumar2\n" ..
+              "funcion sumar(a, b = 2)\n" ..
+              "    ret a + b\n" ..
+              "fin\n" ..
+              "\n" ..
+              "## Diccionario de utilidades.\n" ..
+              "util = {\n" ..
+              "    ## Devuelve el doble.\n" ..
+              "    ## @param x {numero} Valor\n" ..
+              "    \"doble\": fun(x) ret x * 2 fin\n" ..
+              "}\n"
+        archivo.escribir("tmp_latdoc.lat", lat)
+
+        fs = inspector.funciones("tmp_latdoc.lat")
+        probar.tipo(fs, "lista")
+        probar.igual(lista.longitud(fs), 2)
+        probar.igual(dic.longitud(fs[0]), 5)
+        probar.igual(fs[0]["nombre"], "sumar")
+        probar.nulo(fs[0]["modulo"])
+        probar.igual(fs[0]["argumentos"], "a, b = 2")
+        probar.igual(fs[0]["ayuda"], "Suma dos números.")
+        probar.igual(fs[0]["retorno"], "numero")
+        probar.igual(fs[1]["nombre"], "doble")
+        probar.igual(fs[1]["modulo"], "util")
+        probar.igual(fs[1]["argumentos"], "x")
+        probar.igual(fs[1]["ayuda"], "Devuelve el doble.")
+        probar.nulo(fs[1]["retorno"])
+
+        docJson = inspector.documentar("tmp_latdoc.lat", "latdoc")
+        probar.tipo(docJson, "cadena")
+        probar.afirmar(cadena.inicia_con(docJson, "{"), "el latdoc .lat debe iniciar con { (sin BOM)")
+        probar.igual(inspector.documentar("tmp_latdoc.lat", "json"), docJson)
+        archivo.escribir("tmp_latdoc.json", docJson)
+        leido = archivo.leerJson("tmp_latdoc.json")
+        archivo.borrar("tmp_latdoc.json")
+        probar.igual(leido["esquema"], 1)
+        probar.igual(leido["tipo"], "lat")
+        probar.igual(leido["nombre"], "tmp_latdoc")
+        probar.igual(leido["resumen"], "Módulo de prueba E2E")
+        sims = leido["simbolos"]
+        probar.igual(lista.longitud(sims), 3)
+        probar.igual(sims[0]["nombre"], "sumar")
+        probar.igual(sims[0]["clase"], "funcion")
+        probar.nulo(sims[0]["contenedor"])
+        probar.igual(sims[0]["firma"], "sumar(a, b = 2)")
+        probar.igual(sims[0]["descripcion"], "Suma dos números.")
+        probar.igual(sims[0]["obsoleto"], "usar sumar2")
+        probar.igual(sims[0]["privado"], falso)
+        probar.igual(sims[0]["linea"], 10)
+        params = sims[0]["parametros"]
+        probar.igual(lista.longitud(params), 2)
+        probar.igual(params[0]["nombre"], "a")
+        probar.nulo(params[0]["porDefecto"])
+        probar.igual(params[0]["tipo"], "numero")
+        probar.igual(params[1]["porDefecto"], "2")
+        probar.igual(params[1]["tipo"], "numero")
+        probar.igual(params[1]["descripcion"], "Segundo sumando")
+        probar.igual(sims[0]["retorno"]["tipo"], "numero")
+        probar.igual(sims[0]["retorno"]["descripcion"], "Resultado")
+        probar.igual(lista.longitud(sims[0]["ejemplos"]), 1)
+        probar.igual(sims[0]["ejemplos"][0], "total = sumar(1, 2)")
+        probar.igual(sims[1]["nombre"], "util")
+        probar.igual(sims[1]["clase"], "variable")
+        probar.igual(sims[1]["descripcion"], "Diccionario de utilidades.")
+        probar.igual(lista.longitud(sims[1]["parametros"]), 0)
+        probar.igual(sims[2]["nombre"], "doble")
+        probar.igual(sims[2]["clase"], "metodo")
+        probar.igual(sims[2]["contenedor"], "util")
+        probar.igual(sims[2]["firma"], "doble(x)")
+        probar.igual(sims[2]["descripcion"], "Devuelve el doble.")
+
+        mdLat = inspector.documentar("tmp_latdoc.lat")
+        probar.igual(mdLat, inspector.documentar("tmp_latdoc.lat", "markdown"))
+        probar.afirmar(cadena.inicia_con(mdLat, "# tmp_latdoc"), "el markdown .lat debe iniciar con el título")
+        probar.afirmar(cadena.contiene(mdLat, "Módulo de prueba E2E"), "resumen @modulo en markdown")
+        probar.afirmar(cadena.contiene(mdLat, "## Símbolos"), "sección de símbolos en markdown")
+        probar.afirmar(cadena.contiene(mdLat, "### `sumar(a, b = 2)`"), "firma en el detalle markdown")
+        probar.afirmar(cadena.contiene(mdLat, "- **Obsoleto:** usar sumar2"), "obsoleto en markdown")
+        probar.afirmar(cadena.contiene(mdLat, "**Parámetros:**"), "tabla de parámetros en markdown")
+        probar.afirmar(cadena.contiene(mdLat, "total = sumar(1, 2)"), "bloque de ejemplo en markdown")
+        probar.error(funcion() inspector.documentar("tmp_latdoc.lat", "html") fin, "Formato no soportado")
+        probar.error(funcion() inspector.funciones("modulo_lat_inexistente_xyz") fin, "No se encuentra el módulo")
+
+        archivo.borrar("tmp_latdoc.lat")
+        probar.negar(archivo.existe("tmp_latdoc.lat"), "tmp_latdoc.lat debe haberse eliminado")
     fin)
 fin)
 
