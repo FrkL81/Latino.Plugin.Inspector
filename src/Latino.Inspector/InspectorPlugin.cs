@@ -114,6 +114,76 @@ public static class InspectorPlugin
             "el directorio base de la aplicación y su subcarpeta lib/.");
     }
 
+    private static string ResolverArchivoDirecto(string fn, string ruta)
+    {
+        string completa;
+        try
+        {
+            completa = Path.GetFullPath(ruta);
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            throw new RuntimeError(null!, $"inspector.{fn}(): ruta inválida '{ruta}' ({ex.Message}).");
+        }
+        if (!File.Exists(completa))
+            throw new RuntimeError(null!, $"No se encuentra el archivo: {completa}");
+        return completa;
+    }
+
+    /// <summary>
+    /// Resuelve ref para inspector.funciones y inspector.documentar: acepta módulos .lat y
+    /// ensamblados .dll. Con nombre sin ruta ni extensión sigue el orden exacto de incluir()
+    /// (CWD → BaseDirectory → BaseDirectory/lib, probando .lat antes que .dll).
+    /// </summary>
+    private static (string Ruta, bool EsLat) ResolverRecursoDocumentable(string fn, string referencia)
+    {
+        string r = referencia.Trim();
+        if (r.Length == 0)
+            throw new RuntimeError(null!, $"inspector.{fn}(): 'ref' no puede estar vacío.");
+
+        if (r.EndsWith(".lat", StringComparison.OrdinalIgnoreCase))
+            return (ResolverArchivoDirecto(fn, r), true);
+        if (r.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+            return (ResolverArchivoDirecto(fn, r), false);
+
+        bool tieneSeparador = r.Contains('/') || r.Contains('\\');
+        bool tieneExtension = Path.HasExtension(r);
+        string[] candidatos = tieneExtension ? [r] : [r + ".lat", r + ".dll"];
+
+        if (tieneSeparador)
+        {
+            foreach (string candidato in candidatos)
+            {
+                string completa;
+                try
+                {
+                    completa = Path.GetFullPath(candidato);
+                }
+                catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+                {
+                    throw new RuntimeError(null!, $"inspector.{fn}(): ruta inválida '{candidato}' ({ex.Message}).");
+                }
+                if (File.Exists(completa))
+                    return (completa, completa.EndsWith(".lat", StringComparison.OrdinalIgnoreCase));
+            }
+            throw new RuntimeError(null!, $"No se encuentra el archivo: {Path.GetFullPath(candidatos[0])}");
+        }
+
+        foreach (string baseDir in CarpetasBusqueda())
+        {
+            foreach (string candidato in candidatos)
+            {
+                string ruta = Path.GetFullPath(Path.Combine(baseDir, candidato));
+                if (File.Exists(ruta))
+                    return (ruta, ruta.EndsWith(".lat", StringComparison.OrdinalIgnoreCase));
+            }
+        }
+
+        throw new RuntimeError(null!,
+            $"No se encuentra el módulo '{r}'. Se buscó '{r}.lat' y '{r}.dll' en el directorio actual, " +
+            "el directorio base de la aplicación y su subcarpeta lib/.");
+    }
+
     #endregion
 
     #region 1. Consulta (7)
@@ -144,13 +214,16 @@ public static class InspectorPlugin
 
     [LatinoExtension("inspector.funciones",
         Args = "ref",
-        Help = "Lista las funciones que incluir() registraría para el plugin, ordenadas ordinalmente por nombre.",
+        Help = "Lista las funciones que incluir() registraría para el plugin (.dll), o las funciones y métodos exportados por un módulo .lat.",
         Returns = "lista")]
     public static LatinoObject Funciones(List<LatinoObject> args)
     {
         ValidarAridad("funciones", args, 1, 1);
         string referencia = ExigirCadena("funciones", "ref", args[0]);
-        var inspeccion = PeMetadataInspector.Inspeccionar(ResolverRuta("funciones", referencia));
+        var (ruta, esLat) = ResolverRecursoDocumentable("funciones", referencia);
+        if (esLat)
+            return LatSourceInspector.AFunciones(LatSourceInspector.Inspeccionar(ruta));
+        var inspeccion = PeMetadataInspector.Inspeccionar(ruta);
         return inspeccion.AFunciones();
     }
 
@@ -587,7 +660,7 @@ public static class InspectorPlugin
 
     [LatinoExtension("inspector.documentar",
         Args = "ref, [formato]",
-        Help = "Genera la referencia de API del plugin en formato markdown (por defecto) o json.",
+        Help = "Genera la referencia de API del plugin (.dll) o módulo (.lat) en formato markdown (por defecto), json o latdoc.",
         Returns = "cadena")]
     public static LatinoObject Documentar(List<LatinoObject> args)
     {
@@ -597,13 +670,23 @@ public static class InspectorPlugin
         if (args.Count == 2)
         {
             formato = ExigirCadena("documentar", "formato", args[1]).Trim().ToLowerInvariant();
-            if (formato != "markdown" && formato != "json")
+            if (formato != "markdown" && formato != "json" && formato != "latdoc")
                 throw new RuntimeError(null!,
-                    $"Formato no soportado: '{formato}'. Usa 'markdown' (por defecto) o 'json'.");
+                    $"Formato no soportado: '{formato}'. Usa 'markdown' (por defecto), 'json' o 'latdoc'.");
         }
 
-        var inspeccion = PeMetadataInspector.Inspeccionar(ResolverRuta("documentar", referencia));
-        return new LatinoString(inspeccion.ADocumento(formato));
+        var (ruta, esLat) = ResolverRecursoDocumentable("documentar", referencia);
+        if (esLat)
+        {
+            LatDocumento documento = LatSourceInspector.Inspeccionar(ruta);
+            string salida = formato == "markdown"
+                ? LatSourceInspector.ADocumentoMarkdown(documento)
+                : LatSourceInspector.ADocumentoLatDoc(documento);
+            return new LatinoString(salida);
+        }
+
+        var inspeccion = PeMetadataInspector.Inspeccionar(ruta);
+        return new LatinoString(formato == "latdoc" ? inspeccion.ADocumentoLatDoc() : inspeccion.ADocumento(formato));
     }
 
     #endregion

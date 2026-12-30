@@ -225,6 +225,30 @@ internal sealed class Inspeccion
         };
         return JsonSerializer.Serialize(documento, JsonOpciones);
     }
+
+    /// <summary>Formato "latdoc" (esquema 1) para un ensamblado .dll.</summary>
+    public string ADocumentoLatDoc()
+    {
+        var simbolos = new List<LatSimbolo>(Funciones.Count);
+        foreach (FuncionInfo f in Funciones)
+        {
+            simbolos.Add(new LatSimbolo
+            {
+                Nombre = f.Nombre,
+                Clase = f.Modulo is not null ? "metodo" : "funcion",
+                Contenedor = f.Modulo,
+                Firma = f.Nombre + "(" + (f.Argumentos ?? "") + ")",
+                Descripcion = f.Ayuda,
+                Parametros = LatSourceInspector.ParsearArgumentos(f.Argumentos),
+                Retorno = f.Retorno is null ? null : new LatRetorno(f.Retorno, null),
+                Ejemplos = Array.Empty<string>(),
+                Obsoleto = null,
+                Privado = false,
+                Linea = null
+            });
+        }
+        return LatDocJson.Serializar("dll", Nombre, null, simbolos);
+    }
 }
 
 /// <summary>Conversión de valores C# a LatinoObject compartida por el plugin.</summary>
