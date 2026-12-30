@@ -2,4 +2,14 @@
   <Folder Name="/src/">
     <Project Path="src/Latino.Inspector/Latino.Inspector.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Latino.Inspector.Tests/Latino.Inspector.Tests.csproj" />
+    <Project Path="tests/fixtures/TrapPlugin/TrapPlugin.csproj" />
+    <Project Path="tests/fixtures/SamplePlugin/SamplePlugin.csproj" />
+    <Project Path="tests/fixtures/SamplePluginV2/SamplePluginV2.csproj" />
+    <Project Path="tests/fixtures/SamplePluginV3/SamplePluginV3.csproj" />
+    <Project Path="tests/fixtures/TerceroLib/TerceroLib.csproj" />
+    <Project Path="tests/fixtures/FakeCore/FakeCore.csproj" />
+    <Project Path="tests/fixtures/FuturePlugin/FuturePlugin.csproj" />
+  </Folder>
 </Solution>

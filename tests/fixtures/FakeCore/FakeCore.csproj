@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>Latino.Core</AssemblyName>
+    <RootNamespace>Latino.Core</RootNamespace>
+    <!-- Stub con versión futura: solo metadata para probar inspector.compatible() incompatible -->
+    <Version>9.0.0</Version>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+</Project>

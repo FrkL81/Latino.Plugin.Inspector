@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>SamplePlugin</AssemblyName>
+    <RootNamespace>Latino.Fixtures.Sample</RootNamespace>
+    <Version>1.0.0</Version>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <IsPackable>false</IsPackable>
+    <LatinoCorePath Condition="'$(LatinoCorePath)' == ''">$(MSBuildThisFileDirectory)../../../runtime/lib/Latino.Core.dll</LatinoCorePath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="Latino.Core">
+      <HintPath>$(LatinoCorePath)</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../TerceroLib/TerceroLib.csproj" />
+  </ItemGroup>
+
+</Project>

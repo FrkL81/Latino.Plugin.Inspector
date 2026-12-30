@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Latino.Inspector.Tests</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <LatinoCorePath Condition="'$(LatinoCorePath)' == ''">$(MSBuildThisFileDirectory)../../runtime/lib/Latino.Core.dll</LatinoCorePath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Latino.Inspector/Latino.Inspector.csproj" />
+    <!-- Solo para orden de compilación: los fixtures se inspeccionan desde disco, nunca se referencian ni se cargan -->
+    <ProjectReference Include="../fixtures/TrapPlugin/TrapPlugin.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../fixtures/SamplePlugin/SamplePlugin.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../fixtures/SamplePluginV2/SamplePluginV2.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../fixtures/SamplePluginV3/SamplePluginV3.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../fixtures/TerceroLib/TerceroLib.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../fixtures/FuturePlugin/FuturePlugin.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="Latino.Core">
+      <HintPath>$(LatinoCorePath)</HintPath>
+      <Private>true</Private>
+    </Reference>
+  </ItemGroup>
+
+</Project>

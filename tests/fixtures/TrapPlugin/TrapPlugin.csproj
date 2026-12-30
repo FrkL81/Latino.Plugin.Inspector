@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>TrapPlugin</AssemblyName>
+    <RootNamespace>Latino.Fixtures.Trap</RootNamespace>
+    <Version>1.0.0</Version>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <IsPackable>false</IsPackable>
+    <!-- CA2255: la trampa necesita [ModuleInitializer] para detectar cualquier carga del ensamblado -->
+    <NoWarn>$(NoWarn);CA2255</NoWarn>
+    <LatinoCorePath Condition="'$(LatinoCorePath)' == ''">$(MSBuildThisFileDirectory)../../../runtime/lib/Latino.Core.dll</LatinoCorePath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="Latino.Core">
+      <HintPath>$(LatinoCorePath)</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+</Project>
