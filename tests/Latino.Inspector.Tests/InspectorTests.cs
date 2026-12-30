@@ -925,11 +925,14 @@ public sealed class InspectorTests : IDisposable
         public CarpetaTrabajo(string temp)
         {
             _cwdAnterior = Directory.GetCurrentDirectory();
-            Cwd = Path.Combine(temp, "cwd_" + Guid.NewGuid().ToString("N")[..8]);
-            Directory.CreateDirectory(Cwd);
+            string cwd = Path.Combine(temp, "cwd_" + Guid.NewGuid().ToString("N")[..8]);
+            Directory.CreateDirectory(cwd);
             Lib = Path.Combine(AppContext.BaseDirectory, "lib");
             Directory.CreateDirectory(Lib);
-            Directory.SetCurrentDirectory(Cwd);
+            Directory.SetCurrentDirectory(cwd);
+            // En macOS /var es un enlace a /private/var: getcwd devuelve la ruta canónica
+            // y es la que inspector.localizar() reporta; se normaliza aquí para comparar.
+            Cwd = Path.GetFullPath(Directory.GetCurrentDirectory());
         }
 
         public string CrearLib(string nombre, byte[] contenido)
