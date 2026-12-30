@@ -1,0 +1,373 @@
+﻿# Suite E2E real de Latino.Inspector (inspector.dll v1.0.0) con probar.dll v1.0.0
+# Ejecutar con: .\runtime\latino.exe pruebas\probar_inspector.lat  (desde la raíz del repo)
+# Requisito: inspector.dll copiado temporalmente en esta carpeta (pruebas\), SIN Latino.Core.dll,
+# para comprobar que inspector resuelve sus dependencias desde el runtime y no del plugin.
+incluir("inspector")
+incluir("probar")
+incluir("cripto")
+incluir("env")
+incluir("lapsos")
+incluir("log")
+incluir("proceso")
+incluir("qr")
+incluir("tabla")
+incluir("texto")
+incluir("zip")
+
+fun buscarPorNombre(listaEntradas, valor)
+    encontrados = lista.filtrar(listaEntradas, funcion(e) ret e["nombre"] == valor fin)
+    si (lista.longitud(encontrados) == 0)
+        ret nulo
+    fin
+    ret encontrados[0]
+fin
+
+fun esHex64(texto)
+    si (tipo(texto) != "cadena")
+        ret falso
+    fin
+    si (cadena.longitud(texto) != 64)
+        ret falso
+    fin
+    ret lista.longitud(cadena.regex(texto, "^[0-9a-f]{64}$")) == 1
+fin
+
+probar.suite("inspector", funcion()
+    # ------------------------------------------------------------------
+    # Carga aislada y contrato de API
+    # ------------------------------------------------------------------
+    probar.caso("carga_aislada_y_14_funciones", funcion()
+        probar.afirmar(archivo.existe("inspector.dll"), "inspector.dll debe estar en la carpeta del script")
+        probar.negar(archivo.existe("Latino.Core.dll"), "Latino.Core.dll NO debe copiarse junto al script")
+        probar.tipo(inspector, "diccionario")
+        probar.igual(dic.longitud(inspector), 14)
+        nombres = ["examinar", "version", "funciones", "referencias", "esPlugin", "huella", "buscar",
+                   "cargados", "localizar", "latino", "compatible", "capacidades", "comparar", "documentar"]
+        desde (i = 0; i < lista.longitud(nombres); i++)
+            probar.afirmar(dic.contiene(inspector, nombres[i]), "falta inspector." .. nombres[i])
+        fin
+    fin)
+
+    probar.caso("latino_entorno_de_ejecucion", funcion()
+        info = inspector.latino()
+        probar.tipo(info, "diccionario")
+        probar.igual(dic.longitud(info), 7)
+        probar.igual(info["versionCore"], "1.0.81")
+        probar.afirmar(cadena.contiene(info["versionCoreCompleta"], "1.0.81"), "versionCoreCompleta debe contener 1.0.81")
+        probar.afirmar(cadena.contiene(info["dotnet"], ".NET"), "dotnet debe describir el runtime .NET")
+        probar.afirmar(cadena.longitud(info["so"]) > 0, "so no debe estar vacío")
+        probar.afirmar(cadena.longitud(info["arquitectura"]) > 0, "arquitectura no debe estar vacía")
+        probar.igual(info["bits"], 64)
+        probar.afirmar(cadena.longitud(info["baseDir"]) > 0, "baseDir no debe estar vacío")
+    fin)
+
+    # ------------------------------------------------------------------
+    # Consulta: examinar, version, esPlugin, huella
+    # ------------------------------------------------------------------
+    probar.caso("examinar_probar", funcion()
+        ficha = inspector.examinar("probar")
+        probar.tipo(ficha, "diccionario")
+        probar.igual(dic.longitud(ficha), 16)
+        probar.igual(ficha["nombre"], "probar")
+        probar.igual(ficha["ensamblado"], "probar")
+        probar.igual(ficha["version"], "1.0.0")
+        probar.igual(ficha["versionEnsamblado"], "1.0.0.0")
+        probar.igual(ficha["versionArchivo"], "1.0.0.0")
+        probar.igual(ficha["framework"], ".NETCoreApp,Version=v10.0")
+        probar.igual(ficha["coreRequerido"], "1.0.81")
+        probar.igual(ficha["compilacion"], "Release")
+        probar.igual(ficha["administrado"], cierto)
+        probar.igual(ficha["esPlugin"], cierto)
+        probar.igual(ficha["funciones"], dic.longitud(probar))
+        probar.afirmar(cadena.termina_con(ficha["ruta"], "probar.dll"), "la ruta debe terminar en probar.dll")
+        probar.afirmar(ficha["tamano"] > 0, "el tamaño debe ser positivo")
+        probar.afirmar(esHex64(ficha["sha256"]), "sha256 debe ser hex minúsculo de 64 caracteres")
+    fin)
+
+    probar.caso("examinar_inspector_y_ruta_directa", funcion()
+        ficha = inspector.examinar("inspector")
+        probar.igual(ficha["nombre"], "inspector")
+        probar.igual(ficha["version"], "1.0.0")
+        probar.igual(ficha["esPlugin"], cierto)
+        probar.igual(ficha["funciones"], 14)
+        probar.afirmar(cadena.termina_con(ficha["ruta"], "inspector.dll"), "la ruta debe terminar en inspector.dll")
+        probar.igual(inspector.examinar("./inspector.dll")["sha256"], ficha["sha256"])
+    fin)
+
+    probar.caso("version_esPlugin_y_huella", funcion()
+        probar.igual(inspector.version("probar"), "1.0.0")
+        probar.igual(inspector.version("inspector"), "1.0.0")
+        probar.igual(inspector.esPlugin("probar"), cierto)
+        probar.igual(inspector.esPlugin("inspector"), cierto)
+        huellaProbar = inspector.huella("probar")
+        probar.afirmar(esHex64(huellaProbar), "huella de probar debe ser hex minúsculo de 64 caracteres")
+        probar.igual(huellaProbar, inspector.examinar("probar")["sha256"])
+        probar.igual(inspector.huella("inspector"), inspector.examinar("inspector")["sha256"])
+    fin)
+
+    # ------------------------------------------------------------------
+    # funciones: paridad exacta con incluir() en todos los plugins oficiales disponibles
+    # ------------------------------------------------------------------
+    probar.caso("funciones_paridad_con_incluir", funcion()
+        pares = [["probar", probar], ["cripto", cripto], ["env", env], ["lapsos", lapsos],
+                 ["log", log], ["proceso", proceso], ["qr", qr], ["tabla", tabla],
+                 ["texto", texto], ["zip", zip]]
+        desde (i = 0; i < lista.longitud(pares); i++)
+            nombre = pares[i][0]
+            modulo = pares[i][1]
+            fs = inspector.funciones(nombre)
+            probar.igual(lista.longitud(fs), dic.longitud(modulo), "paridad de funciones de " .. nombre)
+            probar.igual(inspector.examinar(nombre)["funciones"], dic.longitud(modulo))
+            desde (j = 0; j < lista.longitud(fs); j++)
+                f = fs[j]
+                probar.igual(f["modulo"], nombre)
+                probar.afirmar(cadena.inicia_con(f["nombre"], nombre .. "."), "prefijo de módulo en " .. f["nombre"])
+                metodo = cadena.reemplazar(f["nombre"], nombre .. ".", "")
+                probar.afirmar(dic.contiene(modulo, metodo), "la función " .. f["nombre"] .. " debe existir en el módulo")
+                probar.igual(dic.longitud(f), 5)
+                probar.afirmar(dic.contiene(f, "argumentos"), "falta 'argumentos' en " .. f["nombre"])
+                probar.afirmar(dic.contiene(f, "ayuda"), "falta 'ayuda' en " .. f["nombre"])
+                probar.afirmar(dic.contiene(f, "retorno"), "falta 'retorno' en " .. f["nombre"])
+                probar.noNulo(f["ayuda"])
+            fin
+        fin
+    fin)
+
+    probar.caso("funciones_ordenadas_ordinalmente", funcion()
+        fs = inspector.funciones("probar")
+        nombres = []
+        desde (i = 0; i < lista.longitud(fs); i++)
+            lista.agregar(nombres, fs[i]["nombre"])
+        fin
+        ordenados = lista.ordenar(clonar(nombres))
+        probar.igual(nombres, ordenados)
+    fin)
+
+    # ------------------------------------------------------------------
+    # referencias y capacidades
+    # ------------------------------------------------------------------
+    probar.caso("referencias_clasificadas", funcion()
+        refs = inspector.referencias("probar")
+        probar.afirmar(lista.longitud(refs) > 0, "probar debe tener referencias")
+        core = buscarPorNombre(refs, "Latino.Core")
+        probar.noNulo(core)
+        probar.igual(core["tipo"], "latino")
+        probar.igual(core["version"], "1.0.81.0")
+        refsInspector = inspector.referencias("inspector")
+        coreInspector = buscarPorNombre(refsInspector, "Latino.Core")
+        probar.igual(coreInspector["tipo"], "latino")
+        desde (i = 0; i < lista.longitud(refsInspector); i++)
+            probar.afirmar(refsInspector[i]["tipo"] == "bcl" || refsInspector[i]["tipo"] == "latino",
+                            "inspector no debe referenciar ensamblados de terceros")
+        fin
+    fin)
+
+    probar.caso("capacidades_estructura_y_deteccion", funcion()
+        cap = inspector.capacidades("probar")
+        probar.tipo(cap, "diccionario")
+        categorias = ["red", "procesos", "archivos", "entorno", "cargaDinamica", "nativo"]
+        desde (i = 0; i < lista.longitud(categorias); i++)
+            bloque = cap[categorias[i]]
+            probar.tipo(bloque, "diccionario")
+            probar.tipo(bloque["detectado"], "logico")
+            probar.tipo(bloque["indicios"], "lista")
+        fin
+        probar.igual(cap["esHeuristica"], cierto)
+        probar.afirmar(cadena.contiene(cap["nota"], "sandbox"), "la nota debe advertir que no es un sandbox")
+        probar.igual(cap["archivos"]["detectado"], cierto)
+        probar.afirmar(lista.longitud(cap["archivos"]["indicios"]) > 0, "probar debe mostrar indicios de archivos")
+        probar.igual(cap["red"]["detectado"], falso)
+
+        capInspector = inspector.capacidades("inspector")
+        probar.igual(capInspector["archivos"]["detectado"], cierto)
+        probar.igual(capInspector["nativo"]["detectado"], falso)
+    fin)
+
+    # ------------------------------------------------------------------
+    # compatible y documentar
+    # ------------------------------------------------------------------
+    probar.caso("compatible_plugin_actual", funcion()
+        res = inspector.compatible("probar")
+        probar.tipo(res, "diccionario")
+        probar.igual(dic.longitud(res), 4)
+        probar.igual(res["compatible"], cierto)
+        probar.igual(res["coreRequerido"], "1.0.81")
+        probar.igual(res["coreActual"], "1.0.81")
+        probar.igual(lista.longitud(res["motivos"]), 0)
+        probar.igual(inspector.compatible("inspector")["compatible"], cierto)
+    fin)
+
+    probar.caso("documentar_json_y_markdown", funcion()
+        jsonDoc = inspector.documentar("probar", "json")
+        probar.tipo(jsonDoc, "cadena")
+        probar.afirmar(cadena.inicia_con(jsonDoc, "{"), "el JSON debe iniciar con { (sin BOM)")
+        archivo.escribir("tmp_doc_probar.json", jsonDoc)
+        leido = archivo.leerJson("tmp_doc_probar.json")
+        archivo.borrar("tmp_doc_probar.json")
+        probar.igual(leido["nombre"], "probar")
+        probar.igual(leido["version"], "1.0.0")
+        probar.igual(leido["esPlugin"], cierto)
+        probar.igual(lista.longitud(leido["funciones"]), dic.longitud(probar))
+
+        md = inspector.documentar("probar")
+        probar.igual(md, inspector.documentar("probar", "markdown"))
+        probar.afirmar(cadena.inicia_con(md, "# probar v1.0.0"), "el markdown debe iniciar con el título")
+        probar.afirmar(cadena.contiene(md, "| Función | Módulo | Argumentos | Retorno | Ayuda |"), "tabla markdown")
+        probar.afirmar(cadena.contiene(md, "`probar.suite`"), "debe listar probar.suite")
+        probar.afirmar(cadena.contiene(md, "`probar.ejecutar`"), "debe listar probar.ejecutar")
+
+        probar.error(funcion() inspector.documentar("probar", "html") fin, "Formato no soportado")
+    fin)
+
+    # ------------------------------------------------------------------
+    # cargados y localizar
+    # ------------------------------------------------------------------
+    probar.caso("cargados_en_interprete", funcion()
+        cargados = inspector.cargados()
+        probar.tipo(cargados, "lista")
+        insp = buscarPorNombre(cargados, "inspector")
+        probar.noNulo(insp)
+        probar.igual(insp["ensamblado"], "inspector")
+        probar.igual(insp["version"], "1.0.0")
+        probar.igual(insp["enInterprete"], cierto)
+        probar.igual(insp["registradas"], 14)
+        probar.igual(insp["total"], 14)
+        probar.afirmar(cadena.termina_con(insp["ruta"], "inspector.dll"), "ruta de inspector en cargados")
+
+        pr = buscarPorNombre(cargados, "probar")
+        probar.noNulo(pr)
+        probar.igual(pr["enInterprete"], cierto)
+        probar.igual(pr["registradas"], dic.longitud(probar))
+        probar.igual(pr["total"], dic.longitud(probar))
+    fin)
+
+    probar.caso("localizar_sin_suplantacion", funcion()
+        res = inspector.localizar("probar")
+        probar.tipo(res, "lista")
+        probar.igual(lista.longitud(res), 1)
+        unico = res[0]
+        probar.igual(unico["tipo"], "plugin")
+        probar.igual(unico["ganador"], cierto)
+        probar.igual(unico["oculto"], falso)
+        probar.igual(unico["suplanta"], falso)
+        probar.afirmar(cadena.termina_con(unico["ruta"], "probar.dll"), "debe encontrar probar.dll en lib/")
+        probar.afirmar(esHex64(unico["sha256"]), "sha256 del candidato")
+    fin)
+
+    probar.caso("localizar_lat_local_suplanta_dll_instalado", funcion()
+        archivo.escribir("probar.lat", "# dummy local que suplanta a probar.dll")
+        res = inspector.localizar("probar")
+        probar.igual(lista.longitud(res), 2)
+        ganador = res[0]
+        probar.afirmar(cadena.termina_con(ganador["ruta"], "probar.lat"), "el ganador debe ser probar.lat local")
+        probar.igual(ganador["tipo"], "script")
+        probar.igual(ganador["ganador"], cierto)
+        probar.igual(ganador["oculto"], falso)
+        probar.igual(ganador["suplanta"], cierto)
+        oculto = res[1]
+        probar.afirmar(cadena.termina_con(oculto["ruta"], "probar.dll"), "el oculto debe ser probar.dll de lib/")
+        probar.igual(oculto["tipo"], "plugin")
+        probar.igual(oculto["ganador"], falso)
+        probar.igual(oculto["oculto"], cierto)
+        probar.igual(oculto["suplanta"], falso)
+        archivo.borrar("probar.lat")
+        probar.negar(archivo.existe("probar.lat"), "el dummy probar.lat debe haberse eliminado")
+        probar.igual(lista.longitud(inspector.localizar("probar")), 1)
+    fin)
+
+    probar.caso("localizar_inspector_en_cwd_sin_ocultos", funcion()
+        res = inspector.localizar("inspector")
+        probar.igual(lista.longitud(res), 1)
+        probar.afirmar(cadena.termina_con(res[0]["ruta"], "inspector.dll"), "debe encontrar el inspector.dll local")
+        probar.igual(res[0]["ganador"], cierto)
+        probar.igual(res[0]["oculto"], falso)
+        probar.igual(res[0]["suplanta"], falso)
+    fin)
+
+    # ------------------------------------------------------------------
+    # buscar
+    # ------------------------------------------------------------------
+    probar.caso("buscar_no_recursivo_recursivo_y_errores", funcion()
+        archivo.crearCarpeta("tmp_buscar")
+        archivo.crearCarpeta("tmp_buscar/sub")
+        archivo.duplicar("inspector.dll", "tmp_buscar/inspector_copia.dll")
+        archivo.escribir("tmp_buscar/falso.dll", "esto no es un binario PE")
+        archivo.escribir("tmp_buscar/nota.txt", "no debe listarse")
+
+        res = inspector.buscar("tmp_buscar")
+        probar.tipo(res, "lista")
+        probar.igual(lista.longitud(res), 2)
+        roto = buscarPorNombre(res, "falso")
+        probar.noNulo(roto)
+        probar.noNulo(roto["error"])
+        probar.afirmar(cadena.contiene(roto["error"], "no es un binario PE válido"), "error de archivo no-PE")
+        probar.igual(roto["administrado"], falso)
+        probar.igual(roto["esPlugin"], falso)
+        probar.igual(roto["funciones"], 0)
+
+        copia = buscarPorNombre(res, "inspector_copia")
+        probar.noNulo(copia)
+        probar.nulo(copia["error"])
+        probar.igual(copia["administrado"], cierto)
+        probar.igual(copia["esPlugin"], cierto)
+        probar.igual(copia["version"], "1.0.0")
+        probar.igual(copia["funciones"], 14)
+
+        archivo.duplicar("inspector.dll", "tmp_buscar/sub/otra.dll")
+        probar.igual(lista.longitud(inspector.buscar("tmp_buscar", falso)), 2)
+        resRec = inspector.buscar("tmp_buscar", cierto)
+        probar.igual(lista.longitud(resRec), 3)
+        otra = buscarPorNombre(resRec, "otra")
+        probar.noNulo(otra)
+        probar.igual(otra["esPlugin"], cierto)
+
+        archivo.borrar("tmp_buscar")
+        probar.negar(archivo.existe("tmp_buscar"), "la carpeta temporal debe haberse eliminado")
+        probar.error(funcion() inspector.buscar("no_existe_carpeta_xyz") fin, "No se encuentra la carpeta")
+    fin)
+
+    # ------------------------------------------------------------------
+    # comparar y validaciones de error
+    # ------------------------------------------------------------------
+    probar.caso("comparar_mismo_plugin_y_plugins_distintos", funcion()
+        mismo = inspector.comparar("probar", "probar")
+        probar.igual(mismo["versionAnterior"], "1.0.0")
+        probar.igual(mismo["versionNueva"], "1.0.0")
+        probar.igual(lista.longitud(mismo["agregadas"]), 0)
+        probar.igual(lista.longitud(mismo["eliminadas"]), 0)
+        probar.igual(lista.longitud(mismo["modificadas"]), 0)
+        probar.igual(mismo["rompe"], falso)
+
+        distinto = inspector.comparar("probar", "inspector")
+        probar.igual(lista.longitud(distinto["eliminadas"]), dic.longitud(probar))
+        probar.igual(lista.longitud(distinto["agregadas"]), 14)
+        probar.igual(distinto["rompe"], cierto)
+    fin)
+
+    probar.caso("validacion_de_aridad_tipos_y_archivos_invalidos", funcion()
+        probar.error(funcion() inspector.examinar() fin, "acepta exactamente 1 argumento")
+        probar.error(funcion() inspector.examinar(123) fin, "debe ser cadena")
+        probar.error(funcion() inspector.examinar("") fin, "no puede estar vacío")
+        probar.error(funcion() inspector.comparar("probar") fin, "acepta exactamente 2 argumentos")
+        probar.error(funcion() inspector.cargados(1) fin, "acepta exactamente 0 argumentos")
+        probar.error(funcion() inspector.latino("extra") fin, "acepta exactamente 0 argumentos")
+        probar.error(funcion() inspector.buscar() fin, "entre 1 y 2 argumentos")
+        probar.error(funcion() inspector.buscar(".", "no-logico") fin, "'recursivo' debe ser logico")
+        probar.error(funcion() inspector.examinar("plugin_que_no_existe_xyz") fin, "No se encuentra el plugin")
+
+        archivo.escribir("tmp_roto.dll", "texto plano renombrado")
+        probar.error(funcion() inspector.examinar("tmp_roto.dll") fin, "no es un binario PE válido")
+        probar.error(funcion() inspector.esPlugin("tmp_roto.dll") fin, "no es un binario PE válido")
+        archivo.borrar("tmp_roto.dll")
+        probar.negar(archivo.existe("tmp_roto.dll"), "tmp_roto.dll debe haberse eliminado")
+    fin)
+fin)
+
+resultado = probar.ejecutar({"detallado": cierto, "salir_si_falla": cierto})
+escribir("")
+escribir("VERIFICACION E2E inspector: esquema=" .. resultado["version_esquema"] ..
+         " pasados=" .. resultado["pasados"] ..
+         " fallidos=" .. resultado["fallidos"] ..
+         " errores=" .. resultado["errores"] ..
+         " total=" .. resultado["total"] ..
+         " ok=" .. resultado["ok"])
