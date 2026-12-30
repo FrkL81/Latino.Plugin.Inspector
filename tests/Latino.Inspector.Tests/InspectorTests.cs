@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -98,35 +99,81 @@ public sealed class InspectorTests : IDisposable
     private static string Sha256Archivo(string ruta) =>
         Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(ruta)));
 
-    private static string RutaBibliotecaNativa()
+    /// <summary>Ruta real de kernel32.dll (solo se usa en el test exclusivo de Windows).</summary>
+    private static string RutaKernel32Windows()
     {
-        if (OperatingSystem.IsWindows())
-        {
-            foreach (string nombre in new[] { "kernel32.dll", "advapi32.dll", "user32.dll" })
-            {
-                string ruta = Path.Combine(Environment.SystemDirectory, nombre);
-                if (File.Exists(ruta)) return ruta;
-            }
-        }
-        else if (OperatingSystem.IsLinux())
-        {
-            foreach (string ruta in new[]
-                     {
-                         "/lib/x86_64-linux-gnu/libc.so.6", "/lib64/libc.so.6",
-                         "/usr/lib/libc.so.6", "/lib/aarch64-linux-gnu/libc.so.6"
-                     })
-            {
-                if (File.Exists(ruta)) return ruta;
-            }
-        }
-        else if (OperatingSystem.IsMacOS())
-        {
-            foreach (string ruta in new[] { "/usr/lib/libSystem.B.dylib", "/usr/lib/libc.dylib" })
-            {
-                if (File.Exists(ruta)) return ruta;
-            }
-        }
-        throw new InvalidOperationException("No se encontró una biblioteca nativa del SO para la prueba.");
+        string ruta = Path.Combine(Environment.SystemDirectory, "kernel32.dll");
+        if (!File.Exists(ruta))
+            throw new InvalidOperationException("No se encontró kernel32.dll en SystemDirectory.");
+        return ruta;
+    }
+
+    /// <summary>
+    /// Crea en _temp un binario PE32 válido mínimo SIN metadatos CLI: DOS header (MZ + e_lfanew),
+    /// firma PE\0\0, COFF header, Optional Header PE32 con NumberOfRvaAndSizes = 16 y la entrada
+    /// #14 (CLR Runtime Header) en 0,0, más una sección .text. PEReader.HasMetadata == false
+    /// de forma idéntica en Windows, Linux y macOS.
+    /// </summary>
+    private string CrearPeNativoMinimo(string nombre = "nativa.dll")
+    {
+        const int e_lfanew = 0x80;
+        const int tamCabecera = 0x200;
+        const int tamSeccion = 0x200;
+        byte[] imagen = new byte[tamCabecera + tamSeccion];
+
+        // DOS header: "MZ" y puntero a la firma PE en 0x3C
+        imagen[0] = (byte)'M';
+        imagen[1] = (byte)'Z';
+        BinaryPrimitives.WriteInt32LittleEndian(imagen.AsSpan(0x3C), e_lfanew);
+
+        // Firma PE
+        "PE\0\0"u8.CopyTo(imagen.AsSpan(e_lfanew));
+
+        // COFF File Header (20 bytes)
+        int coff = e_lfanew + 4;
+        BinaryPrimitives.WriteUInt16LittleEndian(imagen.AsSpan(coff + 0), 0x014C);  // IMAGE_FILE_MACHINE_I386
+        BinaryPrimitives.WriteUInt16LittleEndian(imagen.AsSpan(coff + 2), 1);       // NumberOfSections
+        BinaryPrimitives.WriteUInt32LittleEndian(imagen.AsSpan(coff + 4), 0);       // TimeDateStamp
+        BinaryPrimitives.WriteUInt32LittleEndian(imagen.AsSpan(coff + 8), 0);       // PointerToSymbolTable
+        BinaryPrimitives.WriteUInt32LittleEndian(imagen.AsSpan(coff + 12), 0);      // NumberOfSymbols
+        BinaryPrimitives.WriteUInt16LittleEndian(imagen.AsSpan(coff + 16), 0x00E0); // SizeOfOptionalHeader (PE32)
+        BinaryPrimitives.WriteUInt16LittleEndian(imagen.AsSpan(coff + 18), 0x2102); // EXECUTABLE_IMAGE | 32BIT_MACHINE | DLL
+
+        // Optional Header PE32 (224 bytes)
+        int opt = coff + 20;
+        BinaryPrimitives.WriteUInt16LittleEndian(imagen.AsSpan(opt + 0), 0x010B);   // Magic PE32
+        imagen[opt + 2] = 1;                                                        // MajorLinkerVersion
+        BinaryPrimitives.WriteUInt32LittleEndian(imagen.AsSpan(opt + 4), 0x200);    // SizeOfCode
+        BinaryPrimitives.WriteUInt32LittleEndian(imagen.AsSpan(opt + 16), 0x1000);  // AddressOfEntryPoint
+        BinaryPrimitives.WriteUInt32LittleEndian(imagen.AsSpan(opt + 20), 0x1000);  // BaseOfCode
+        BinaryPrimitives.WriteUInt32LittleEndian(imagen.AsSpan(opt + 24), 0x2000);  // BaseOfData
+        BinaryPrimitives.WriteUInt32LittleEndian(imagen.AsSpan(opt + 28), 0x10000000); // ImageBase
+        BinaryPrimitives.WriteUInt32LittleEndian(imagen.AsSpan(opt + 32), 0x1000);  // SectionAlignment
+        BinaryPrimitives.WriteUInt32LittleEndian(imagen.AsSpan(opt + 36), 0x200);   // FileAlignment
+        BinaryPrimitives.WriteUInt16LittleEndian(imagen.AsSpan(opt + 40), 4);       // MajorOperatingSystemVersion
+        BinaryPrimitives.WriteUInt16LittleEndian(imagen.AsSpan(opt + 48), 4);       // MajorSubsystemVersion
+        BinaryPrimitives.WriteUInt32LittleEndian(imagen.AsSpan(opt + 56), 0x2000);  // SizeOfImage
+        BinaryPrimitives.WriteUInt32LittleEndian(imagen.AsSpan(opt + 60), 0x200);   // SizeOfHeaders
+        BinaryPrimitives.WriteUInt16LittleEndian(imagen.AsSpan(opt + 68), 3);       // Subsystem (CUI)
+        BinaryPrimitives.WriteUInt32LittleEndian(imagen.AsSpan(opt + 72), 0x100000); // SizeOfStackReserve
+        BinaryPrimitives.WriteUInt32LittleEndian(imagen.AsSpan(opt + 76), 0x1000);  // SizeOfStackCommit
+        BinaryPrimitives.WriteUInt32LittleEndian(imagen.AsSpan(opt + 80), 0x100000); // SizeOfHeapReserve
+        BinaryPrimitives.WriteUInt32LittleEndian(imagen.AsSpan(opt + 84), 0x1000);  // SizeOfHeapCommit
+        BinaryPrimitives.WriteUInt32LittleEndian(imagen.AsSpan(opt + 92), 16);      // NumberOfRvaAndSizes = 16
+        // DataDirectory[0..15] en opt+96..opt+224: todos ceros; la entrada #14 (CLR Runtime Header) queda en 0,0.
+
+        // Section Header ".text" (40 bytes)
+        int sec = opt + 0xE0;
+        ".text"u8.CopyTo(imagen.AsSpan(sec));                                       // Name (8 bytes, relleno con ceros)
+        BinaryPrimitives.WriteUInt32LittleEndian(imagen.AsSpan(sec + 8), 0x10);     // VirtualSize
+        BinaryPrimitives.WriteUInt32LittleEndian(imagen.AsSpan(sec + 12), 0x1000);  // VirtualAddress
+        BinaryPrimitives.WriteUInt32LittleEndian(imagen.AsSpan(sec + 16), 0x200);   // SizeOfRawData
+        BinaryPrimitives.WriteUInt32LittleEndian(imagen.AsSpan(sec + 20), 0x200);   // PointerToRawData
+        BinaryPrimitives.WriteUInt32LittleEndian(imagen.AsSpan(sec + 36), 0x60000020); // CODE | EXECUTE | READ
+
+        string ruta = Path.Combine(_temp, nombre);
+        File.WriteAllBytes(ruta, imagen);
+        return ruta;
     }
 
     private static string[] NombresFuncionesInspector() =>
@@ -363,7 +410,7 @@ public sealed class InspectorTests : IDisposable
     [Fact]
     public void Version_BibliotecaNativaDevuelveNulo()
     {
-        Assert.True(EsNulo(Version(RutaBibliotecaNativa())));
+        Assert.True(EsNulo(Version(CrearPeNativoMinimo())));
     }
 
     [Fact]
@@ -441,7 +488,7 @@ public sealed class InspectorTests : IDisposable
     [Fact]
     public void Funciones_BibliotecaNativaDevuelveListaVacia()
     {
-        Assert.Empty(Lista(Funciones(RutaBibliotecaNativa())));
+        Assert.Empty(Lista(Funciones(CrearPeNativoMinimo())));
     }
 
     #endregion
@@ -489,7 +536,7 @@ public sealed class InspectorTests : IDisposable
     [Fact]
     public void Referencias_BibliotecaNativaDevuelveListaVacia()
     {
-        Assert.Empty(Lista(Referencias(RutaBibliotecaNativa())));
+        Assert.Empty(Lista(Referencias(CrearPeNativoMinimo())));
     }
 
     #endregion
@@ -504,7 +551,7 @@ public sealed class InspectorTests : IDisposable
         Assert.True(Bool(EsPlugin(RutaTrap)));
         Assert.True(Bool(EsPlugin(RutaFuture)));
         Assert.False(Bool(EsPlugin(RutaTercero)));
-        Assert.False(Bool(EsPlugin(RutaBibliotecaNativa())));
+        Assert.False(Bool(EsPlugin(CrearPeNativoMinimo())));
     }
 
     [Fact]
@@ -586,7 +633,7 @@ public sealed class InspectorTests : IDisposable
     [Fact]
     public void Capacidades_BibliotecaNativa_NoLanzaErrorYSinDetecciones()
     {
-        var cap = Capacidades(RutaBibliotecaNativa());
+        var cap = Capacidades(CrearPeNativoMinimo());
         Assert.True(Bool(Get(cap, "esHeuristica")));
         Assert.False(Bool(Get(Get(cap, "nativo"), "detectado")));
     }
@@ -706,9 +753,9 @@ public sealed class InspectorTests : IDisposable
     [Fact]
     public void Documentar_BibliotecaNativaYEnsambladoSinFunciones()
     {
-        string mdNativo = Str(Documentar(RutaBibliotecaNativa()));
+        string mdNativo = Str(Documentar(CrearPeNativoMinimo()));
         Assert.Contains("no es un ensamblado administrado", mdNativo);
-        string jsonNativo = Str(Documentar(RutaBibliotecaNativa(), "json"));
+        string jsonNativo = Str(Documentar(CrearPeNativoMinimo(), "json"));
         using (var doc = JsonDocument.Parse(jsonNativo))
             Assert.False(doc.RootElement.GetProperty("administrado").GetBoolean());
 
@@ -721,9 +768,9 @@ public sealed class InspectorTests : IDisposable
     #region Biblioteca nativa y archivos no-PE
 
     [Fact]
-    public void Examinar_BibliotecaNativaDelSo_NoEsAdministrada()
+    public void Examinar_PeNativo_NoEsAdministrado()
     {
-        string ruta = RutaBibliotecaNativa();
+        string ruta = CrearPeNativoMinimo();
         var ficha = Examinar(ruta);
         Assert.False(Bool(Get(ficha, "administrado")));
         Assert.False(Bool(Get(ficha, "esPlugin")));
@@ -735,6 +782,18 @@ public sealed class InspectorTests : IDisposable
         Assert.True(EsNulo(Get(ficha, "compilacion")));
         Assert.Equal(Sha256Archivo(ruta), Str(Get(ficha, "sha256")));
         Assert.Equal(Path.GetFileNameWithoutExtension(ruta), Str(Get(ficha, "nombre")));
+    }
+
+    [Fact]
+    public void Examinar_Kernel32Real_SoloWindows()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        string ruta = RutaKernel32Windows();
+        var ficha = Examinar(ruta);
+        Assert.False(Bool(Get(ficha, "administrado")));
+        Assert.False(Bool(Get(ficha, "esPlugin")));
+        Assert.Equal(0, Num(Get(ficha, "funciones")));
+        Assert.Equal(Sha256Archivo(ruta), Str(Get(ficha, "sha256")));
     }
 
     [Fact]
@@ -826,8 +885,8 @@ public sealed class InspectorTests : IDisposable
     {
         string raiz = Path.Combine(_temp, "buscar_nativa");
         Directory.CreateDirectory(raiz);
-        string origen = RutaBibliotecaNativa();
-        File.Copy(origen, Path.Combine(raiz, Path.GetFileName(origen)));
+        string origen = CrearPeNativoMinimo("nativa.dll");
+        File.Copy(origen, Path.Combine(raiz, "nativa.dll"));
 
         var resultado = Lista(InspectorPlugin.Buscar([S(raiz)]));
         Assert.Single(resultado);
@@ -1115,7 +1174,7 @@ public sealed class InspectorTests : IDisposable
     [Fact]
     public void Compatible_BibliotecaNativa_EsIncompatible()
     {
-        var res = Compatible(RutaBibliotecaNativa());
+        var res = Compatible(CrearPeNativoMinimo());
         Assert.False(Bool(Get(res, "compatible")));
         Assert.True(EsNulo(Get(res, "coreRequerido")));
         var motivos = Lista(Get(res, "motivos")).Select(Str).ToList();
